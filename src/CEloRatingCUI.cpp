@@ -764,10 +764,7 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    bt.MinorizationMaximization(fThetaW, fThetaD);
    out << timer.GetInterval() << '\n';
    ComputeVariance();
-   {
-    double x = std::pow(10.0, -bt.GetDrawElo() / 400);
-    EloScale = x * 4.0 / ((1 + x) * (1 + x));
-   }
+   EloScale = bt.GetScale();
    fLOSComputed = 0;
   }
   break;

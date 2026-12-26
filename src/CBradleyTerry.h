@@ -82,6 +82,26 @@ class CBradleyTerry // bt
    return 1 / (1 + std::pow(10.0, eloDelta / 400.0));
   }
 
+  //
+  // Slope of Probability, relative to its slope at 0
+  //
+  static double RelativeSlope(double eloDelta)
+  {
+   const double p = Probability(eloDelta);
+   return 4 * p * (1 - p);
+  }
+
+  //
+  // Scale that gives the expected score, between equal players, the same
+  // slope as the usual Elo formula. It is the average of the slopes of the
+  // win and loss probabilities, so it depends on the advantage too.
+  //
+  double GetScale() const
+  {
+   return 0.5 * (RelativeSlope(eloDraw - eloAdvantage) +
+                 RelativeSlope(eloDraw + eloAdvantage));
+  }
+
   double ElostatProbability(double eloDelta) const
   {
    return Probability(-eloDelta - eloAdvantage);
