@@ -59,23 +59,19 @@ CCondensedResults::CCondensedResults(const CResultSet &rs) :
   crWhite.TrueGames++;
   crBlack.TrueGames++;
 
-  switch(rs.GetResult(i))
-  {
-   case 0: //////////////////////////////////////////////////////////////////
-    crWhite.l_ij++;
-    crBlack.l_ji++;
-   break;
+  crWhite.w_ij += rs.GetWin(i);
+  crBlack.w_ji += rs.GetWin(i);
+  crWhite.d_ij += rs.GetDraw(i);
+  crBlack.d_ji += rs.GetDraw(i);
+  crWhite.l_ij += rs.GetLoss(i);
+  crBlack.l_ji += rs.GetLoss(i);
 
-   case 1: //////////////////////////////////////////////////////////////////
-    crWhite.d_ij++;
-    crBlack.d_ji++;
-   break;
-
-   case 2: //////////////////////////////////////////////////////////////////
-    crWhite.w_ij++;
-    crBlack.w_ji++;
-   break;
-  }
+  const double sw = rs.GetWin(i) * (1 - rs.GetWin(i));
+  const double sl = rs.GetLoss(i) * (1 - rs.GetLoss(i));
+  crWhite.sw_ij += sw;
+  crBlack.sw_ji += sw;
+  crWhite.sl_ij += sl;
+  crBlack.sl_ji += sl;
  }
 }
 
@@ -113,6 +109,10 @@ void CCondensedResult::Reset()
  w_ji = 0;
  d_ji = 0;
  l_ji = 0;
+ sw_ij = 0;
+ sl_ij = 0;
+ sw_ji = 0;
+ sl_ji = 0;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -173,9 +173,9 @@ double CCondensedResults::AverageOpponent(int Player, const double *pelo) const
 /////////////////////////////////////////////////////////////////////////////
 // Count the number of games played by one player
 /////////////////////////////////////////////////////////////////////////////
-float CCondensedResults::CountGames(int Player) const
+double CCondensedResults::CountGames(int Player) const
 {
- float Result = 0;
+ double Result = 0;
  for (int i = pOpponents[Player]; --i >= 0;)
  {
   CCondensedResult &cr = ppcr[Player][i];
@@ -187,9 +187,9 @@ float CCondensedResults::CountGames(int Player) const
 /////////////////////////////////////////////////////////////////////////////
 // Count the number of draws played by one player
 /////////////////////////////////////////////////////////////////////////////
-float CCondensedResults::CountDraws(int Player) const
+double CCondensedResults::CountDraws(int Player) const
 {
- float Result = 0;
+ double Result = 0;
  for (int i = pOpponents[Player]; --i >= 0;)
  {
   CCondensedResult &cr = ppcr[Player][i];
@@ -201,9 +201,9 @@ float CCondensedResults::CountDraws(int Player) const
 /////////////////////////////////////////////////////////////////////////////
 // Get the score of one player
 /////////////////////////////////////////////////////////////////////////////
-float CCondensedResults::Score(int Player) const
+double CCondensedResults::Score(int Player) const
 {
- float Result = 0;
+ double Result = 0;
  for (int i = pOpponents[Player]; --i >= 0;)
  {
   CCondensedResult &cr = ppcr[Player][i];

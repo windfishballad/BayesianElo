@@ -124,7 +124,7 @@ void CCDistribution::SetNormal(double Mu, double Sigma)
 /////////////////////////////////////////////////////////////////////////////
 // Binomial posterior ??? log-likelihood for better stability
 /////////////////////////////////////////////////////////////////////////////
-void CCDistribution::SetBinomialPosterior(int N, int n)
+void CCDistribution::SetBinomialPosterior(double N, double n)
 {
  for (int i = vDistribution.size(); --i > 0;)
  {

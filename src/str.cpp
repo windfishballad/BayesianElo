@@ -14,6 +14,7 @@
 
 #include "debug.h"
 #include "str.h"
+#include "CRmobScore.h"
 
 ////////////////////////////////////////////////////////////////////////////
 // Safe copy of a string to another string with limited size
@@ -43,12 +44,19 @@ void CSTR::Reset()
  *szWhite = 0;
  *szBlack = 0;
  Result   = Unknown;
+ RmobStatus = NoRmobScore;
+ RmobScore = 0.5;
  date = CDate::Today();
 }
 
 ////////////////////////////////////////////////////////////////////////////
 // Functions to set strings
 ////////////////////////////////////////////////////////////////////////////
+void CSTR::SetRmobScore(const char *psz)
+{
+ RmobStatus = CRmobScore::Parse(psz, RmobScore) ? GoodRmobScore : BadRmobScore;
+}
+
 void CSTR::SetEvent(const char *psz)
 {
  SafeCopy(szEvent, psz, sizeof szEvent);

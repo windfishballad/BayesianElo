@@ -17,16 +17,25 @@ class CCondensedResult // cr
  public:
   int Opponent;
   int TrueGames;
-  float w_ij;
-  float d_ij;
-  float l_ij;
-  float w_ji;
-  float d_ji;
-  float l_ji;
+  double w_ij;
+  double d_ij;
+  double l_ij;
+  double w_ji;
+  double d_ji;
+  double l_ji;
+
+  //
+  // Total of m * (1 - m) for the games that count as m of a win (sw) or of a
+  // loss (sl), and 1 - m of a draw. It is 0 for the usual results.
+  //
+  double sw_ij;
+  double sl_ij;
+  double sw_ji;
+  double sl_ji;
 
   void Reset();
-  float Games() const {return w_ij + d_ij + l_ij + w_ji + d_ji + l_ji;}
-  float Score() const {return w_ij + l_ji + (d_ij + d_ji) * 0.5;}
+  double Games() const {return w_ij + d_ij + l_ij + w_ji + d_ji + l_ji;}
+  double Score() const {return w_ij + l_ji + (d_ij + d_ji) * 0.5;}
 };
 
 class CCondensedResults // crs
@@ -50,10 +59,10 @@ class CCondensedResults // crs
    {return ppcr[Player][i];}
   CCondensedResult &FindOpponent(int Player, int Opponent);
 
-  float CountGames(int Player) const;
+  double CountGames(int Player) const;
   int CountTrueGames(int Player) const;
-  float CountDraws(int Player) const;
-  float Score(int Player) const; // win = 2, draw = 1
+  double CountDraws(int Player) const;
+  double Score(int Player) const; // win = 2, draw = 1
   double AverageOpponent(int Player, const double *pelo) const;
 
   void Dump(std::ostream &out) const;

@@ -209,7 +209,7 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
    CRandom<unsigned> rnd(Seed);
    int Players = vecName.size();
    std::vector<int> vGames(Players * Players);
-   std::vector<int> vScore(Players);
+   std::vector<double> vScore(Players);
 
    //
    // Reset arrays
@@ -226,13 +226,15 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
    {
     int White = rs.GetWhite(i);
     int Black = rs.GetBlack(i);
-    int Result = rs.GetResult(i);
+    double Win = rs.GetWin(i);
+    double Draw = rs.GetDraw(i);
+    double Loss = rs.GetLoss(i);
     int Index = White + Players * Black;
     if (vGames[Index] < Rounds)
     {
      vGames[Index]++;
-     vScore[White] += tScore[Result];
-     vScore[Black] += tScore[2 - Result];
+     vScore[White] += Win * tScore[2] + Draw * tScore[1] + Loss * tScore[0];
+     vScore[Black] += Win * tScore[0] + Draw * tScore[1] + Loss * tScore[2];
     }
     else
      out << "warning: more games than rounds\n";
@@ -241,8 +243,8 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
    //
    // Arrays to receive cumulative information
    //
-   std::vector<int> vTotalScore(Players);
-   std::vector<int> vTotalVariance(Players);
+   std::vector<double> vTotalScore(Players);
+   std::vector<double> vTotalVariance(Players);
    std::vector<int> vTotalRank(Players);
    for (int i = Players; --i >= 0;)
    {
@@ -266,7 +268,7 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
    //
    for (int i = Simulations; --i >= 0;)
    {
-    std::vector<int> vLocalScore = vScore;
+    std::vector<double> vLocalScore = vScore;
     std::vector<double> veloRandom = velo;
 
     for (int j = Players; --j >= 0;)
@@ -297,7 +299,7 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
 
     std::sort(vPermutation.begin(),
               vPermutation.end(),
-              CIndirectCompare<int>(&vLocalScore[0]));
+              CIndirectCompare<double>(&vLocalScore[0]));
 
     for (int Player = Players; --Player >= 0;)
     {
@@ -321,7 +323,7 @@ int CPredictionCUI::ProcessCommand(const char *pszCommand,
    //
    std::sort(vPermutation.begin(),
              vPermutation.end(),
-             CIndirectCompare<int>(&vTotalScore[0]));
+             CIndirectCompare<double>(&vTotalScore[0]));
 
    //
    // Print summary of simulations

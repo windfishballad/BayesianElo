@@ -269,12 +269,12 @@ double CBradleyTerry::LogLikelihood(const CResultSet &rs) const
  for (int i = rs.GetGames(); --i >= 0;)
  {
   double Delta = velo[rs.GetWhite(i)] - velo[rs.GetBlack(i)];
-  switch(rs.GetResult(i))
-  {
-   case 0: Result += std::log(LossProbability(Delta)); break;
-   case 1: Result += std::log(DrawProbability(Delta)); break;
-   case 2: Result += std::log(WinProbability(Delta)); break;
-  }
+  if (rs.GetLoss(i) > 0)
+   Result += rs.GetLoss(i) * std::log(LossProbability(Delta));
+  if (rs.GetDraw(i) > 0)
+   Result += rs.GetDraw(i) * std::log(DrawProbability(Delta));
+  if (rs.GetWin(i) > 0)
+   Result += rs.GetWin(i) * std::log(WinProbability(Delta));
  }
 
  return Result;
@@ -302,12 +302,69 @@ double CBradleyTerry::LogLikelihood() const
 }
 
 /////////////////////////////////////////////////////////////////////////////
+// Dispersion: real variance / variance of wins, draws and losses
+//
+// A reset mobility score counts as m of a win (or loss) and 1 - m of a draw.
+// The model takes these parts for the probabilities of a random result, but
+// the score of the game was known. So the variance of this random choice has
+// to be removed from the variance of the derivative of the log-likelihood.
+//
+// The derivative is with respect to a rating (or the advantage, it is the
+// same), or to drawelo. One game with a usual result between equal players is
+// added, so that a few similar scores don't give tiny error bars.
+//
+// This is 1 with the usual results.
+/////////////////////////////////////////////////////////////////////////////
+double CBradleyTerry::GetDispersion(bool fDrawElo) const
+{
+ double Total = 0;
+ double Split = 0;
+
+ for (int Player = crs.GetPlayers(); --Player >= -1;)
+  for (int j = Player < 0 ? 1 : crs.GetOpponents(Player); --j >= 0;)
+  {
+   const double Delta =
+    Player < 0 ? 0 :
+    velo[Player] - velo[crs.GetCondensedResult(Player, j).Opponent];
+   const double W = WinProbability(Delta);
+   const double L = LossProbability(Delta);
+   const double D = 1 - W - L;
+
+   //
+   // Derivatives of log(W), log(D) and log(L), divided by log(10) / 400
+   //
+   double dW = 1 - W;
+   double dD = L - W;
+   double dL = L - 1;
+   if (fDrawElo)
+   {
+    dW = W - 1;
+    dD = D > 0 ? (W * (1 - W) + L * (1 - L)) / D : 0;
+    dL = L - 1;
+   }
+
+   if (Player < 0)
+    Total += W * dW * dW + D * dD * dD + L * dL * dL;
+   else
+   {
+    const CCondensedResult &cr = crs.GetCondensedResult(Player, j);
+    Total += cr.w_ij * dW * dW + cr.d_ij * dD * dD + cr.l_ij * dL * dL;
+    Split += cr.sw_ij * (dW - dD) * (dW - dD) +
+             cr.sl_ij * (dL - dD) * (dL - dD);
+   }
+  }
+
+ return Split > 0 ? 1 - Split / Total : 1;
+}
+
+/////////////////////////////////////////////////////////////////////////////
 // Get the likelihood distribution of one player
 // The ratings of opponents are supposed to be exact
 /////////////////////////////////////////////////////////////////////////////
 void CBradleyTerry::GetPlayerDist(int Player, CCDistribution &cdist) const
 {
  std::vector<double> veloBackup(velo);
+ const double Dispersion = GetDispersion();
 
  for (int i = cdist.GetSize(); --i >= 0;)
  {
@@ -319,7 +376,7 @@ void CBradleyTerry::GetPlayerDist(int Player, CCDistribution &cdist) const
     if (j != Player)
      velo[j] = veloBackup[j] - Delta;
   }
-  cdist.SetProbability(i, LogLikelihood(Player));
+  cdist.SetProbability(i, LogLikelihood(Player) / Dispersion);
  }
  cdist.LogNormalize(); 
 
@@ -332,10 +389,11 @@ void CBradleyTerry::GetPlayerDist(int Player, CCDistribution &cdist) const
 void CBradleyTerry::GetAdvantageDist(CCDistribution &cdist) const
 {
  double eloPrevious = eloAdvantage;
+ const double Dispersion = GetDispersion();
  for (int i = cdist.GetSize(); --i >= 0;)
  {
   eloAdvantage = cdist.ValueFromIndex(i);
-  cdist.SetProbability(i, LogLikelihood());
+  cdist.SetProbability(i, LogLikelihood() / Dispersion);
  }
  cdist.LogNormalize();
  eloAdvantage = eloPrevious;
@@ -347,10 +405,11 @@ void CBradleyTerry::GetAdvantageDist(CCDistribution &cdist) const
 void CBradleyTerry::GetDrawEloDist(CCDistribution &cdist) const
 {
  double eloPrevious = eloDraw;
+ const double Dispersion = GetDispersion(true);
  for (int i = cdist.GetSize(); --i >= 0;)
  {
   eloDraw = cdist.ValueFromIndex(i);
-  cdist.SetProbability(i, LogLikelihood());
+  cdist.SetProbability(i, LogLikelihood() / Dispersion);
  }
  cdist.LogNormalize();
  eloDraw = eloPrevious;
@@ -363,6 +422,7 @@ void CBradleyTerry::GetVariance(double *pdVariance) const
 {
  ConvertEloToGamma();
 
+ const double Dispersion = GetDispersion();
  const double x = std::log(10.0) / 400;
  const double xx = x * x;
 
@@ -399,7 +459,7 @@ void CBradleyTerry::GetVariance(double *pdVariance) const
    Diag -= h;
   }
 
-  pdVariance[Player] = -1.0 / (Diag * xx);
+  pdVariance[Player] = -Dispersion / (Diag * xx);
  }
 }
 
@@ -417,7 +477,7 @@ void CBradleyTerry::ComputeCovariance()
   ConvertEloToGamma();
 
   const double x = std::log(10.0) / 400;
-  const double xx = -x * x;
+  const double xx = -x * x / GetDispersion();
 
   mTruncatedHessian.Zero();
 
@@ -653,6 +713,11 @@ void CBradleyTerry::ELOstatIntervals(double *peloLower,
    TotalVariance += (cr.w_ij + cr.l_ji)*(1 - MeanScore)*(1 - MeanScore) +
                     (cr.d_ij + cr.d_ji)*(0.5 - MeanScore)*(0.5 - MeanScore) +
                     (cr.w_ji + cr.l_ij)*(0 - MeanScore)*(0 - MeanScore);
+
+   //
+   // Variance of the scores themselves, not of the wins and draws they count as
+   //
+   TotalVariance -= 0.25 * (cr.sw_ij + cr.sl_ij + cr.sw_ji + cr.sl_ji);
   }
   if (TotalVariance < 0)
    TotalVariance = 0;

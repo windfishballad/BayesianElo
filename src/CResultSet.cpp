@@ -17,7 +17,7 @@ CResultSet::CResultSet(const CResultSet &rs, int Player)
  Reset();
  for (int i = 0; i < rs.GetGames(); i++)
   if (rs.GetWhite(i) == Player || rs.GetBlack(i) == Player)
-   Append(rs.GetWhite(i), rs.GetBlack(i), rs.GetResult(i));
+   AppendScore(rs.GetWhite(i), rs.GetBlack(i), rs.GetScore(i));
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -29,9 +29,9 @@ CResultSet::CResultSet(const CResultSet &rs, int Player1, int Player2)
  for (int i = 0; i < rs.GetGames(); i++)
  {
   if (rs.GetWhite(i) == Player1 && rs.GetBlack(i) == Player2)
-   Append(0, 1, rs.GetResult(i));
+   AppendScore(0, 1, rs.GetScore(i));
   if (rs.GetWhite(i) == Player2 && rs.GetBlack(i) == Player1)
-   Append(1, 0, rs.GetResult(i));
+   AppendScore(1, 0, rs.GetScore(i));
  }
 }
 
@@ -54,7 +54,7 @@ void CResultSet::Reset()
 {
  vWhite.clear();
  vBlack.clear();
- vResult.clear();
+ vScore.clear();
  Players = 0;
 }
 
@@ -65,9 +65,19 @@ void CResultSet::Append(unsigned w, unsigned b, unsigned r)
 {
  FATAL(r > 2);
 
+ AppendScore(w, b, r * 0.5);
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// Add a game with White's score, between 0 and 1
+/////////////////////////////////////////////////////////////////////////////
+void CResultSet::AppendScore(unsigned w, unsigned b, double Score)
+{
+ FATAL(!(Score >= 0 && Score <= 1));
+
  vWhite.push_back(w);
  vBlack.push_back(b);
- vResult.push_back(r);
+ vScore.push_back(Score);
 
  if (w >= Players)
   Players = w + 1;
@@ -83,10 +93,10 @@ void CResultSet::RemoveGame(int Index)
  int Games = GetGames();
  vWhite[Index] = vWhite[Games - 1];
  vBlack[Index] = vBlack[Games - 1];
- vResult[Index] = vResult[Games - 1];
+ vScore[Index] = vScore[Games - 1];
  vWhite.resize(Games - 1);
  vBlack.resize(Games - 1);
- vResult.resize(Games - 1);
+ vScore.resize(Games - 1);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -161,9 +171,9 @@ void CResultSet::Extract(CResultSet &rs1, CResultSet &rs2, unsigned Seed) const
  for (int i = 0; i < GetGames(); i++)
  {
   if (rnd.NewValue() & 1)
-   rs1.Append(GetWhite(i), GetBlack(i), GetResult(i));
+   rs1.AppendScore(GetWhite(i), GetBlack(i), GetScore(i));
   else
-   rs2.Append(GetWhite(i), GetBlack(i), GetResult(i));
+   rs2.AppendScore(GetWhite(i), GetBlack(i), GetScore(i));
  }
 }
 
@@ -236,9 +246,9 @@ int CResultSet::Connect(unsigned Player,
  CResultSet rsNew;
  for (int i = 0; i < GetGames(); i++)
   if (vConnected[GetWhite(i)] && vConnected[GetBlack(i)])
-   rsNew.Append(vTranslation[GetWhite(i)],
-                vTranslation[GetBlack(i)],
-                GetResult(i));
+   rsNew.AppendScore(vTranslation[GetWhite(i)],
+                     vTranslation[GetBlack(i)],
+                     GetScore(i));
  *this = rsNew;
 
  return vTranslation[Player];

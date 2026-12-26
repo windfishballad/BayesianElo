@@ -8,6 +8,8 @@
 #ifndef CJointBayesian_Declared
 #define CJointBayesian_Declared
 
+#include <vector>
+
 class CResultSet;
 class CDistributionCollection;
 class CBradleyTerry;
@@ -20,9 +22,12 @@ class CJointBayesian
   const CBradleyTerry &bt;
   int *pindex;
   int indexMax;
-  double *pProbabilityCache;
+  std::vector<int> vCacheOffset; // for each game
+  std::vector<double> vLogCache;
+  double LogMax;
 
   void RecursiveJointBayesian(int player, int indexTotal);
+  double LogProbability(int g, double Delta) const;
   double GetProbability() const;
 
  public: ///////////////////////////////////////////////////////////////////

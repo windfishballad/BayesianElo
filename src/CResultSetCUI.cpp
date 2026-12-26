@@ -7,6 +7,7 @@
 ////////////////////////////////////////////////////////////////////////////
 #include "CResultSetCUI.h"
 #include "CResultSet.h"
+#include "CRmobScore.h"
 #include "CCondensedResults.h"
 #include "CEloRatingCUI.h"
 #include "EloDataFromFile.h"
@@ -120,6 +121,7 @@ int CResultSetCUI::ProcessCommand(const char *pszCommand,
    out << "addplayer <pn> .. add one player with name <pn>\n";
    out << "addresult w b r . add result (w = white, b = black, r = result)\n";
    out << "                   r = 0 (b wins), 1 (draw), or 2 (w wins)\n";
+   out << "                   or a reset mobility score, like g2.5 or -g1.0\n";
    out << "removeresult n .. remove result number\n";
    out << "removeplayer n .. remove games of player n\n";
    out << "removerare n .... remove games of players with less than n games\n";
@@ -212,7 +214,12 @@ int CResultSetCUI::ProcessCommand(const char *pszCommand,
     switch(rs.GetResult(i))
     {
      case 0: out << "0-1"; break;
-     case 1: out << "1/2"; break;
+     case 1:
+      if (rs.GetScore(i) == 0.5)
+       out << "1/2";
+      else
+       out << CRmobScore::ToString(rs.GetScore(i));
+     break;
      case 2: out << "1-0"; break;
      case 3: out << " * "; break;
     }
@@ -230,6 +237,9 @@ int CResultSetCUI::ProcessCommand(const char *pszCommand,
     CPGN::WriteTag(CPGN::TAG_White, vecName[rs.GetWhite(i)].c_str(), out);
     CPGN::WriteTag(CPGN::TAG_Black, vecName[rs.GetBlack(i)].c_str(), out);
     CPGN::WriteTag(CPGN::TAG_Result, CPGN::tszResult[rs.GetResult(i)], out);
+    if (rs.GetResult(i) == 1 && rs.GetScore(i) != 0.5)
+     CPGN::WriteTag(CPGN::TAG_RmobScore,
+                    CRmobScore::ToString(rs.GetScore(i)).c_str(), out);
     out << CPGN::tszResult[rs.GetResult(i)] << "\n\n";
    }
   }
@@ -248,11 +258,14 @@ int CResultSetCUI::ProcessCommand(const char *pszCommand,
   {
    unsigned White = 0;
    unsigned Black = 0;
-   unsigned Result = 0;
-   std::istringstream(pszParameters) >> White >> Black >> Result;
+   std::string sResult("0");
+   std::istringstream(pszParameters) >> White >> Black >> sResult;
+   double Score = 0;
    if (White < vecName.size() && Black < vecName.size())
-    if (Result <= 2)
-     rs.Append(White, Black, Result);
+    if (sResult == "0" || sResult == "1" || sResult == "2")
+     rs.Append(White, Black, sResult[0] - '0');
+    else if (CRmobScore::Parse(sResult.c_str(), Score))
+     rs.AppendScore(White, Black, Score);
     else
      out << "Error: no such result\n";
    else

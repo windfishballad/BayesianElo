@@ -25,6 +25,8 @@ class CSTR // str
   char szWhite[64];
   char szBlack[64];
   int Result;
+  int RmobStatus;
+  double RmobScore;
 
  public: ///////////////////////////////////////////////////////////////////
   //
@@ -40,6 +42,16 @@ class CSTR // str
   };
 
   //
+  // Possible states of the reset mobility score
+  //
+  enum
+  {
+   NoRmobScore,
+   GoodRmobScore,
+   BadRmobScore
+  };
+
+  //
   // Default constructor, to prevent dangerous uninitialized data
   //
   CSTR();
@@ -49,6 +61,7 @@ class CSTR // str
   //
   void Reset();
   void SetResult(int i);
+  void SetRmobScore(const char *psz);
   void SetDate(const CDate &dateNew) {date = dateNew;}
   void SetEvent(const char *psz);
   void SetSite(const char *psz);
@@ -60,6 +73,8 @@ class CSTR // str
   // Gets
   //
   int GetResult() const {return Result;}
+  int GetRmobStatus() const {return RmobStatus;}
+  double GetRmobScore() const {return RmobScore;} // White's score, 0 to 1
   const CDate &GetDate () const {return date;}
   const char *GetEvent() const {return szEvent;}
   const char *GetSite () const {return szSite;}

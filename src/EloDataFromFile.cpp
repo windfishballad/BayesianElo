@@ -47,6 +47,8 @@ void EloDataFromFile(CPGNLex &pgnlex,
 {
  int Players = 0;
  int Ignored = 0;
+ int RmobGames = 0;
+ int BadRmobScores = 0;
 
  //
  // Add current players to the name map
@@ -76,6 +78,8 @@ void EloDataFromFile(CPGNLex &pgnlex,
    int r = str.GetResult();
    if (r < 0 || r > 2)
     Ignored++;
+   else if (str.GetRmobStatus() == CSTR::BadRmobScore)
+    BadRmobScores++;
    else
    {
     std::string sWhite(str.GetWhite());
@@ -101,7 +105,16 @@ void EloDataFromFile(CPGNLex &pgnlex,
     int WhitePlayer = NameMap.find(sWhite)->second;
     int BlackPlayer = NameMap.find(sBlack)->second;
 
-    rs.Append(WhitePlayer, BlackPlayer, r);
+    //
+    // The reset mobility score replaces the result
+    //
+    if (str.GetRmobStatus() == CSTR::GoodRmobScore)
+    {
+     rs.AppendScore(WhitePlayer, BlackPlayer, str.GetRmobScore());
+     RmobGames++;
+    }
+    else
+     rs.Append(WhitePlayer, BlackPlayer, r);
    }
   }
 
@@ -114,6 +127,10 @@ void EloDataFromFile(CPGNLex &pgnlex,
   if (fTheEnd)
   {
    std::cerr << '\n';
+   if (RmobGames)
+    std::cerr << RmobGames << " game(s) with a reset mobility score.\n";
+   if (BadRmobScores)
+    std::cerr << BadRmobScores << " game(s) with a wrong reset mobility score ignored.\n";
    break;
   }
  }

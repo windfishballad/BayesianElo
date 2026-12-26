@@ -380,9 +380,9 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    //
    std::vector<int> vGames(Intervals);
    std::vector<double> vEloDiff(Intervals);
-   std::vector<int> vWins(Intervals);
-   std::vector<int> vDraws(Intervals);
-   std::vector<int> vLosses(Intervals);
+   std::vector<double> vWins(Intervals);
+   std::vector<double> vDraws(Intervals);
+   std::vector<double> vLosses(Intervals);
    std::vector<double> vExpectedWins(Intervals);
    std::vector<double> vExpectedDraws(Intervals);
    std::vector<double> vExpectedLosses(Intervals);
@@ -420,13 +420,9 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
       vGames[Index]++;
       vEloDiff[Index] += eloDiff;
 
-      int res = rsRes.GetResult(i);
-      switch(res)
-      {
-       case 0: vLosses[Index]++; break;
-       case 1: vDraws[Index]++; break;
-       case 2: vWins[Index]++; break;
-      }
+      vLosses[Index] += rsRes.GetLoss(i);
+      vDraws[Index] += rsRes.GetDraw(i);
+      vWins[Index] += rsRes.GetWin(i);
 
       double PLoss = btRes.ResultProbability(eloDiff, 0);
       double PDraw = btRes.ResultProbability(eloDiff, 1);
@@ -515,7 +511,7 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    {
     double Diff = bt.GetElo(rs.GetWhite(i)) - bt.GetElo(rs.GetBlack(i));
     if (std::fabs(Diff) < MaxDiff) 
-     rsFiltered.Append(rs.GetWhite(i), rs.GetBlack(i), rs.GetResult(i));
+     rsFiltered.AppendScore(rs.GetWhite(i), rs.GetBlack(i), rs.GetScore(i));
    }
    std::cerr << rsFiltered.GetGames() << " games left after filtering\n";
 
@@ -540,19 +536,18 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    int Index = 0;
    for (int Group = rsFiltered.GetGames() / GroupSize; --Group >= 0;)
    {
-    int Draws = 0;
+    double Draws = 0;
     double TotalRating = 0;
     for (int i = GroupSize; --i >= 0;)
     {
      int g = vOrder[Index++];
-     if (rsFiltered.GetResult(g) == 1)
-      Draws++;
+     Draws += rsFiltered.GetDraw(g);
      TotalRating += vAverage[g];
     }
     CCDistribution cdist(Resolution, 0.0, 1.0);
     cdist.SetBinomialPosterior(GroupSize, Draws);
     out << TotalRating / (2 * GroupSize) << ' ';
-    out << double(Draws) / double(GroupSize) << ' ';
+    out << Draws / double(GroupSize) << ' ';
     out << cdist.GetLowerValue(Confidence) << ' ';
     out << cdist.GetUpperValue(Confidence) << '\n';
    }
@@ -613,8 +608,8 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    for (int i = 0, Counter = 0; i < crs.GetPlayers(); i++)
    {
     int j = vPermutation[i];
-    float Games = crsNoPrior.CountGames(j);
-    if (Games >= MinGames &&
+    double Games = crsNoPrior.CountGames(j);
+    if (crsNoPrior.CountTrueGames(j) >= MinGames &&
         (setNames.size() == 0 || setNames.find(vecName[j]) != setNames.end()))
     {
      Counter++;
@@ -665,7 +660,7 @@ int CEloRatingCUI::ProcessCommand(const char *pszCommand,
    for (int i = 0, Counter = 0; i < crs.GetPlayers(); i++)
    {
     int j = vPermutation[i];
-    float Games = crsNoPrior.CountGames(j);
+    double Games = crsNoPrior.CountGames(j);
     Counter++;
     double Score = double(crsNoPrior.Score(j)) / 2;
     out.setf(std::ios::right, std::ios::adjustfield);

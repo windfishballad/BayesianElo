@@ -5,6 +5,10 @@
 // December, 2004
 //
 /////////////////////////////////////////////////////////////////////////////
+#include <cmath>
+#include <map>
+#include <utility>
+
 #include "CJointBayesian.h"
 #include "CResultSet.h"
 #include "CCDistribution.h"
@@ -27,14 +31,45 @@ CJointBayesian::CJointBayesian(const CResultSet &rsInit,
  pindex = new int[rs.GetPlayers()];
 
  //
- // Pre-compute probability cache
+ // Pre-compute a cache of log-probabilities (one table for each different score)
  //
- pProbabilityCache = new double[3 * (indexMax * 2 + 1)];
- for (int Result = 3; --Result >= 0;)
-  for (int i = indexMax * 2 + 1; --i >= 0;)
-   pProbabilityCache[i + Result * (indexMax * 2 + 1)] =
-    bt.ResultProbability(dc.ValueFromIndex(i) - dc.ValueFromIndex(indexMax),
-                         Result);
+ const double Dispersion = bt.GetDispersion();
+ std::map<double, int> mapOffset;
+ LogMax = 0;
+ for (int g = 0; g < rs.GetGames(); g++)
+ {
+  const int Offset = vLogCache.size();
+  std::pair<std::map<double, int>::iterator, bool> p =
+   mapOffset.insert(std::make_pair(rs.GetScore(g), Offset));
+  vCacheOffset.push_back(p.first->second);
+
+  if (p.second)
+   for (int i = 0; i < indexMax * 2 + 1; i++)
+    vLogCache.push_back(LogProbability(g, dc.ValueFromIndex(i) -
+                                          dc.ValueFromIndex(indexMax)) /
+                        Dispersion);
+
+  //
+  // Compare with the current ratings, so that many games don't underflow
+  //
+  LogMax += LogProbability(g, bt.GetElo(rs.GetWhite(g)) -
+                              bt.GetElo(rs.GetBlack(g))) / Dispersion;
+ }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// Log-likelihood of a game
+/////////////////////////////////////////////////////////////////////////////
+double CJointBayesian::LogProbability(int g, double Delta) const
+{
+ double Result = 0;
+ if (rs.GetLoss(g) > 0)
+  Result += rs.GetLoss(g) * std::log(bt.LossProbability(Delta));
+ if (rs.GetDraw(g) > 0)
+  Result += rs.GetDraw(g) * std::log(bt.DrawProbability(Delta));
+ if (rs.GetWin(g) > 0)
+  Result += rs.GetWin(g) * std::log(bt.WinProbability(Delta));
+ return Result;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -42,7 +77,6 @@ CJointBayesian::CJointBayesian(const CResultSet &rsInit,
 /////////////////////////////////////////////////////////////////////////////
 CJointBayesian::~CJointBayesian()
 {
- delete[] pProbabilityCache;
  delete[] pindex;
 }
 
@@ -51,23 +85,15 @@ CJointBayesian::~CJointBayesian()
 /////////////////////////////////////////////////////////////////////////////
 double CJointBayesian::GetProbability() const
 {
- double P = 1;
+ double Log = -LogMax;
 
  for (int i = rs.GetGames(); --i >= 0;)
- {
-#if 0
-  P *= bt.ResultProbability(dc.ValueFromIndex(pindex[rs.GetWhite(i)]),
-                            dc.ValueFromIndex(pindex[rs.GetBlack(i)]),
-                            rs.GetResult(i));
-#else
-  P *= pProbabilityCache[indexMax +
-                         pindex[rs.GetWhite(i)] -
-                         pindex[rs.GetBlack(i)] +
-                         rs.GetResult(i) * (indexMax * 2 + 1)];
-#endif
- }
+  Log += vLogCache[indexMax +
+                   pindex[rs.GetWhite(i)] -
+                   pindex[rs.GetBlack(i)] +
+                   vCacheOffset[i]];
 
- return P;
+ return std::exp(Log);
 }
 
 /////////////////////////////////////////////////////////////////////////////

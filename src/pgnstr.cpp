@@ -32,7 +32,8 @@ const char * const CPGN::tszTag[] =
  "Black",
  "Result",
  "SetUp",
- "FEN"
+ "FEN",
+ "RmobScore"
 };
 
 //
@@ -92,10 +93,11 @@ int CPGN::ReadSTR(CSTR &str, CPGNLex &pgnlex)
  if (pgnlex.WaitForToken(CPGNLex::TOK_TagOpen))
   return 1;
 
- int TAGS = 0;
+ //
+ // Read all the tags: the reset mobility score comes after the usual ones
+ //
  do
  {
-  TAGS++;
   switch (ReadTAG(pgnlex))
   {
    case TAG_Event: str.SetEvent(pgnlex.TokenString()); break;
@@ -116,11 +118,10 @@ int CPGN::ReadSTR(CSTR &str, CPGNLex &pgnlex)
      str.SetResult(j);
    }
    break;
-   default:
-    TAGS--;
+   case TAG_RmobScore: str.SetRmobScore(pgnlex.TokenString()); break;
   }
  }
- while (pgnlex.ReadNextToken() == CPGNLex::TOK_TagOpen && TAGS < 7);
+ while (pgnlex.ReadNextToken() == CPGNLex::TOK_TagOpen);
 
  return 0;
 }

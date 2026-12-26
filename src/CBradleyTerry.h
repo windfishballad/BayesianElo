@@ -146,6 +146,7 @@ class CBradleyTerry // bt
   void GetAdvantageDist(CCDistribution &cdist) const;
   void GetDrawEloDist(CCDistribution &cdist) const;
 
+  double GetDispersion(bool fDrawElo = false) const;
   void GetVariance(double *pdVariance) const;
   void ComputeCovariance();
   void ComputeLikelihoodOfSuperiority();

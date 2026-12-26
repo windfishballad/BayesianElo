@@ -38,7 +38,7 @@ class CCDistribution: public CDistribution, public CDiscretization // cdist
   // Standard distributions
   //
   void SetNormal(double Mu, double Sigma);
-  void SetBinomialPosterior(int N, int n);
+  void SetBinomialPosterior(double N, double n);
 };
 
 #endif

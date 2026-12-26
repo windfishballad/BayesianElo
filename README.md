@@ -90,3 +90,24 @@ where partial.pgn contains the current games of the round robin. If partial.pgn 
 The prediction tool also lets you change the number of points awarded for a win, a loss, and a draw. This way, it can be applied to generate predictions in the French Football Championship (soccer in the US), where a victory is 3 points, a draw 1 point and a loss 0 point. Default values are 1, 0.5, and 0.
 
 If you want more usage information, you can get a list of available commands with the `?` command when running bayeselo.
+
+Reset mobility scores
+---------------------
+
+This branch reads the `RmobScore` tag that cutechess writes in reset mobility games. It replaces the result of the game. `g2.5` means that White secured G2.5, `-g2.5` that Black did, and `0` that nobody secured anything. Games without the tag use their usual result, and games with a wrong one are ignored.
+
+White's score is `0.5 + 0.5 * 2^(-2G)`, or `0.5 - 0.5 * 2^(-2G)` when Black secured G:
+
+| Mate | Stalemate | G1 | G1.5 | G2 | Nothing |
+|---|---|---|---|---|---|
+| 1 | 0.75 | 0.625 | 0.5625 | 0.53125 | 0.5 |
+
+The rating model only knows wins, draws and losses, so a score of `0.5 + 0.5 * m` counts as `m` of a win and `1 - m` of a draw. In the ratings, "draws" is the total of these parts.
+
+The score of a game is known, but a win with probability `m` would be random. This extra variance is removed from the error bars and from the likelihood of superiority: their variance is multiplied by `1 - (variance of the split) / (total variance)`. This is 1 for usual results, which don't change. In simulated matches between players of similar strength, about 95% of the ratings were inside the error bars. With very unequal players, the error bars of the best and the worst ones are too small (by a third at 75 Elo from the average, in one simulation).
+
+The prediction tool still simulates the remaining games as wins, draws and losses.
+
+The default `advantage` and `drawelo` come from usual chess games. Use `mm 1 1` to compute them from the games.
+
+`addresult` accepts these scores too, for instance `addresult 0 1 -g1.5`.
