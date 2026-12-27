@@ -115,8 +115,8 @@ The default `advantage` and `drawelo` come from usual chess games. Use `mm 1 1` 
 Openings which favour Black
 ---------------------------
 
-The model has one `advantage`, which it gives to White. With unbalanced openings, it is mostly the advantage of the opening, and it can be on the side of Black. So this branch reads the `CdbScore` tag, the evaluation of the opening from the point of view of White, for instance `+0.44`. If it is negative, the players are swapped when the game is loaded, and so is its result or its reset mobility score. `advantage` is then the advantage of the better side.
+The model has one `advantage`, which it gives to White. With unbalanced openings, it is mostly the advantage of the opening, and it can be on the side of Black. So this branch looks at the evaluation at the end of the opening: the average of the first evaluation of each player, from the point of view of White. If it is negative, the players are swapped when the game is loaded, and so is its result or its reset mobility score. `advantage` is then the advantage of the better side.
 
-Only the sign is used. Games without the tag are not changed. `results` and `pgn` show these games with the players swapped.
+The evaluations are read in the comments of the moves, in the format of TCEC which cutechess writes: `wv=0.31`, or `wv=-M12` for a mate. Moves of the opening book don't have any. If only one player has an evaluation, it is used alone. Games without evaluations are not changed. `results` and `pgn` show the other games as they were loaded, so with the players swapped if Black was better.
 
 An advantage which is not the same in all the openings is only an average. It is more accurate to rate openings of similar evaluations together, with `mm 1 1`.

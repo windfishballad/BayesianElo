@@ -23,7 +23,7 @@ class CPGNLex //pgnlex
   int CurrChar;
   int Token;
   int Value;
-  enum {MaxPGNLine = 1024}; 
+  enum {MaxPGNLine = 16384}; 
   char szString[MaxPGNLine];
   enum {ContextSize = 40};
   char szContextBuffer[ContextSize + 1];

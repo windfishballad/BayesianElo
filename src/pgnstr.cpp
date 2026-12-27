@@ -33,8 +33,7 @@ const char * const CPGN::tszTag[] =
  "Result",
  "SetUp",
  "FEN",
- "RmobScore",
- "CdbScore"
+ "RmobScore"
 };
 
 //
@@ -120,7 +119,6 @@ int CPGN::ReadSTR(CSTR &str, CPGNLex &pgnlex)
    }
    break;
    case TAG_RmobScore: str.SetRmobScore(pgnlex.TokenString()); break;
-   case TAG_CdbScore: str.SetCdbScore(pgnlex.TokenString()); break;
   }
  }
  while (pgnlex.ReadNextToken() == CPGNLex::TOK_TagOpen);

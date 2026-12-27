@@ -10,20 +10,30 @@
 #include "pgn.h"
 #include "str.h"
 #include "CResultSet.h"
+#include "CBookExit.h"
 
 #include <map>
 #include <string>
 #include <iostream>
 
 /////////////////////////////////////////////////////////////////////////////
-// Skip a game
+// Skip a game, and read the evaluations at the end of the opening
 /////////////////////////////////////////////////////////////////////////////
-static void SkipGame(CPGNLex &pgnlex)
+static void SkipGame(CPGNLex &pgnlex, CBookExit &be)
 {
  int Token = pgnlex.GetToken();
 
  while (Token != CPGNLex::TOK_EOF)
  {
+  if (Token == CPGNLex::TOK_Symbol)
+   be.AddMove();
+  else if (Token == CPGNLex::TOK_Comment)
+   be.AddComment(pgnlex.TokenString());
+  else if (Token == CPGNLex::TOK_RAVOpen)
+   be.OpenVariation();
+  else if (Token == CPGNLex::TOK_RAVClose)
+   be.CloseVariation();
+
   int TokenPrev = Token;
   Token = pgnlex.ReadNextToken(); 
 
@@ -69,7 +79,8 @@ void EloDataFromFile(CPGNLex &pgnlex,
  {
   CSTR str;
   int fTheEnd = CPGN::ReadSTR(str, pgnlex);
-  SkipGame(pgnlex);
+  CBookExit be;
+  SkipGame(pgnlex, be);
   
   if (!fTheEnd)
   {
@@ -120,7 +131,7 @@ void EloDataFromFile(CPGNLex &pgnlex,
     // The model gives the advantage to White. If the opening is better for
     // Black, swap the players, so that the better side is always first.
     //
-    if (str.IsBlackBetter())
+    if (be.IsBlackBetter())
     {
      rs.AppendScore(BlackPlayer, WhitePlayer, 1 - Score);
      Swapped++;

@@ -27,7 +27,6 @@ class CSTR // str
   int Result;
   int RmobStatus;
   double RmobScore;
-  double CdbScore;
 
  public: ///////////////////////////////////////////////////////////////////
   //
@@ -63,7 +62,6 @@ class CSTR // str
   void Reset();
   void SetResult(int i);
   void SetRmobScore(const char *psz);
-  void SetCdbScore(const char *psz);
   void SetDate(const CDate &dateNew) {date = dateNew;}
   void SetEvent(const char *psz);
   void SetSite(const char *psz);
@@ -77,7 +75,6 @@ class CSTR // str
   int GetResult() const {return Result;}
   int GetRmobStatus() const {return RmobStatus;}
   double GetRmobScore() const {return RmobScore;} // White's score, 0 to 1
-  int IsBlackBetter() const {return CdbScore < 0;} // after the opening
   const CDate &GetDate () const {return date;}
   const char *GetEvent() const {return szEvent;}
   const char *GetSite () const {return szSite;}
