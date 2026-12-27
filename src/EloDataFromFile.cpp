@@ -49,6 +49,7 @@ void EloDataFromFile(CPGNLex &pgnlex,
  int Ignored = 0;
  int RmobGames = 0;
  int BadRmobScores = 0;
+ int Swapped = 0;
 
  //
  // Add current players to the name map
@@ -108,13 +109,24 @@ void EloDataFromFile(CPGNLex &pgnlex,
     //
     // The reset mobility score replaces the result
     //
+    double Score = 0.5 * r;
     if (str.GetRmobStatus() == CSTR::GoodRmobScore)
     {
-     rs.AppendScore(WhitePlayer, BlackPlayer, str.GetRmobScore());
+     Score = str.GetRmobScore();
      RmobGames++;
     }
+
+    //
+    // The model gives the advantage to White. If the opening is better for
+    // Black, swap the players, so that the better side is always first.
+    //
+    if (str.IsBlackBetter())
+    {
+     rs.AppendScore(BlackPlayer, WhitePlayer, 1 - Score);
+     Swapped++;
+    }
     else
-     rs.Append(WhitePlayer, BlackPlayer, r);
+     rs.AppendScore(WhitePlayer, BlackPlayer, Score);
    }
   }
 
@@ -129,6 +141,8 @@ void EloDataFromFile(CPGNLex &pgnlex,
    std::cerr << '\n';
    if (RmobGames)
     std::cerr << RmobGames << " game(s) with a reset mobility score.\n";
+   if (Swapped)
+    std::cerr << Swapped << " game(s) with a better opening for Black, players swapped.\n";
    if (BadRmobScores)
     std::cerr << BadRmobScores << " game(s) with a wrong reset mobility score ignored.\n";
    break;

@@ -111,3 +111,12 @@ The prediction tool still simulates the remaining games as wins, draws and losse
 The default `advantage` and `drawelo` come from usual chess games. Use `mm 1 1` to compute them from the games.
 
 `addresult` accepts these scores too, for instance `addresult 0 1 -g1.5`.
+
+Openings which favour Black
+---------------------------
+
+The model has one `advantage`, which it gives to White. With unbalanced openings, it is mostly the advantage of the opening, and it can be on the side of Black. So this branch reads the `CdbScore` tag, the evaluation of the opening from the point of view of White, for instance `+0.44`. If it is negative, the players are swapped when the game is loaded, and so is its result or its reset mobility score. `advantage` is then the advantage of the better side.
+
+Only the sign is used. Games without the tag are not changed. `results` and `pgn` show these games with the players swapped.
+
+An advantage which is not the same in all the openings is only an average. It is more accurate to rate openings of similar evaluations together, with `mm 1 1`.

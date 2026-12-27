@@ -10,6 +10,7 @@
 // june 1996
 //
 ////////////////////////////////////////////////////////////////////////////
+#include <cstdlib>
 #include <cstring>
 
 #include "debug.h"
@@ -46,6 +47,7 @@ void CSTR::Reset()
  Result   = Unknown;
  RmobStatus = NoRmobScore;
  RmobScore = 0.5;
+ CdbScore = 0;
  date = CDate::Today();
 }
 
@@ -55,6 +57,14 @@ void CSTR::Reset()
 void CSTR::SetRmobScore(const char *psz)
 {
  RmobStatus = CRmobScore::Parse(psz, RmobScore) ? GoodRmobScore : BadRmobScore;
+}
+
+//
+// Evaluation of the opening, for instance "+0.44". Positive if White is better
+//
+void CSTR::SetCdbScore(const char *psz)
+{
+ CdbScore = std::strtod(psz, 0);
 }
 
 void CSTR::SetEvent(const char *psz)

@@ -47,6 +47,7 @@ class CPGN
    TAG_SetUp,
    TAG_FEN,
    TAG_RmobScore,
+   TAG_CdbScore,
    TAGs
   };
  
