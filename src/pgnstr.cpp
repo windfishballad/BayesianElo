@@ -33,7 +33,8 @@ const char * const CPGN::tszTag[] =
  "Result",
  "SetUp",
  "FEN",
- "RmobScore"
+ "RmobScore",
+ "KomiResult"
 };
 
 //
@@ -119,6 +120,17 @@ int CPGN::ReadSTR(CSTR &str, CPGNLex &pgnlex)
    }
    break;
    case TAG_RmobScore: str.SetRmobScore(pgnlex.TokenString()); break;
+   case TAG_KomiResult:
+   {
+    int j;
+
+    for (j = CSTR::Unknown; --j >= 0;)
+     if (!strcmp(pgnlex.TokenString(), tszResult[j]))
+      break;
+
+    str.SetKomiResult(j >= 0 ? j : int(CSTR::BadKomiResult));
+   }
+   break;
   }
  }
  while (pgnlex.ReadNextToken() == CPGNLex::TOK_TagOpen);

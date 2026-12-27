@@ -59,6 +59,8 @@ void EloDataFromFile(CPGNLex &pgnlex,
  int Ignored = 0;
  int RmobGames = 0;
  int BadRmobScores = 0;
+ int KomiGames = 0;
+ int BadKomiResults = 0;
  int Swapped = 0;
 
  //
@@ -90,7 +92,10 @@ void EloDataFromFile(CPGNLex &pgnlex,
    int r = str.GetResult();
    if (r < 0 || r > 2)
     Ignored++;
-   else if (str.GetRmobStatus() == CSTR::BadRmobScore)
+   else if (str.GetKomiResult() == CSTR::BadKomiResult)
+    BadKomiResults++;
+   else if (str.GetKomiResult() == CSTR::NoKomiResult &&
+            str.GetRmobStatus() == CSTR::BadRmobScore)
     BadRmobScores++;
    else
    {
@@ -118,10 +123,16 @@ void EloDataFromFile(CPGNLex &pgnlex,
     int BlackPlayer = NameMap.find(sBlack)->second;
 
     //
-    // The reset mobility score replaces the result
+    // The reset mobility score replaces the result. With a komi, it only
+    // tells who won.
     //
     double Score = 0.5 * r;
-    if (str.GetRmobStatus() == CSTR::GoodRmobScore)
+    if (str.GetKomiResult() != CSTR::NoKomiResult)
+    {
+     Score = 0.5 * str.GetKomiResult();
+     KomiGames++;
+    }
+    else if (str.GetRmobStatus() == CSTR::GoodRmobScore)
     {
      Score = str.GetRmobScore();
      RmobGames++;
@@ -152,6 +163,10 @@ void EloDataFromFile(CPGNLex &pgnlex,
    std::cerr << '\n';
    if (RmobGames)
     std::cerr << RmobGames << " game(s) with a reset mobility score.\n";
+   if (KomiGames)
+    std::cerr << KomiGames << " game(s) with a komi, rated by who won it.\n";
+   if (BadKomiResults)
+    std::cerr << BadKomiResults << " game(s) with a wrong komi result ignored.\n";
    if (Swapped)
     std::cerr << Swapped << " game(s) with a better opening for Black, players swapped.\n";
    if (BadRmobScores)

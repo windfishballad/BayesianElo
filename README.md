@@ -112,11 +112,13 @@ The default `advantage` and `drawelo` come from usual chess games. Use `mm 1 1` 
 
 `addresult` accepts these scores too, for instance `addresult 0 1 -g1.5`.
 
+With a komi, White needs a better score than the komi to win. These games are rated by who won, as usual wins, draws and losses: the `KomiResult` tag, which cutechess writes too, replaces both the result and `RmobScore`. Games with a wrong one are ignored.
+
 Openings which favour Black
 ---------------------------
 
 The model has one `advantage`, which it gives to White. With unbalanced openings, it is mostly the advantage of the opening, and it can be on the side of Black. So this branch looks at the evaluation at the end of the opening: the average of the first evaluation of each player, from the point of view of White. If it is negative, the players are swapped when the game is loaded, and so is its result or its reset mobility score. `advantage` is then the advantage of the better side.
 
-The evaluations are read in the comments of the moves, in the format of TCEC which cutechess writes: `wv=0.31`, or `wv=-M12` for a mate. Moves of the opening book don't have any. If only one player has an evaluation, it is used alone. Games without evaluations are not changed. `results` and `pgn` show the other games as they were loaded, so with the players swapped if Black was better.
+The evaluations are read in the comments of the moves, in the format of TCEC which cutechess writes: `wv=0.31`, or `wv=-M12` for a mate. Moves of the opening book don't have any. If only one player has an evaluation, it is used alone. They are used as they are, with a komi too: the komi is not converted to an evaluation, so an engine made for komi games should give a positive one when it expects to win the komi. Games without evaluations are not changed. `results` and `pgn` show the other games as they were loaded, so with the players swapped if Black was better.
 
 An advantage which is not the same in all the openings is only an average. It is more accurate to rate openings of similar evaluations together, with `mm 1 1`.

@@ -27,6 +27,7 @@ class CSTR // str
   int Result;
   int RmobStatus;
   double RmobScore;
+  int KomiResult;
 
  public: ///////////////////////////////////////////////////////////////////
   //
@@ -52,6 +53,15 @@ class CSTR // str
   };
 
   //
+  // Result of a game with a komi: BlackWins, Draw, WhiteWins, or
+  //
+  enum
+  {
+   NoKomiResult = -1,
+   BadKomiResult = -2
+  };
+
+  //
   // Default constructor, to prevent dangerous uninitialized data
   //
   CSTR();
@@ -62,6 +72,7 @@ class CSTR // str
   void Reset();
   void SetResult(int i);
   void SetRmobScore(const char *psz);
+  void SetKomiResult(int i) {KomiResult = i;}
   void SetDate(const CDate &dateNew) {date = dateNew;}
   void SetEvent(const char *psz);
   void SetSite(const char *psz);
@@ -75,6 +86,7 @@ class CSTR // str
   int GetResult() const {return Result;}
   int GetRmobStatus() const {return RmobStatus;}
   double GetRmobScore() const {return RmobScore;} // White's score, 0 to 1
+  int GetKomiResult() const {return KomiResult;}
   const CDate &GetDate () const {return date;}
   const char *GetEvent() const {return szEvent;}
   const char *GetSite () const {return szSite;}

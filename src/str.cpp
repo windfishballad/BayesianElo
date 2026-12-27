@@ -46,6 +46,7 @@ void CSTR::Reset()
  Result   = Unknown;
  RmobStatus = NoRmobScore;
  RmobScore = 0.5;
+ KomiResult = NoKomiResult;
  date = CDate::Today();
 }
 
