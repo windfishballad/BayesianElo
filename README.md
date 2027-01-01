@@ -94,6 +94,8 @@ If you want more usage information, you can get a list of available commands wit
 Reset mobility scores
 ---------------------
 
+Reset mobility was invented by Aloril of the TCEC, the Top Chess Engine Championship: see [R-Mobility](https://wiki.chessdom.org/R-Mobility) on the TCEC wiki. The generated tablebases can be browsed and downloaded at [rmob.ai](https://rmob.ai).
+
 This branch reads the `RmobScore` tag that cutechess writes in reset mobility games. It replaces the result of the game. `g2.5` means that White secured G2.5, `-g2.5` that Black did, and `0` that nobody secured anything. Games without the tag use their usual result, and games with a wrong one are ignored.
 
 White's score is `0.5 + 0.5 * 2^(-2G)`, or `0.5 - 0.5 * 2^(-2G)` when Black secured G:
